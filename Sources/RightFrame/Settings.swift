@@ -66,7 +66,6 @@ final class Settings {
         static let duration = "frameDuration"
         static let dimOutside = "dimOutside"
         static let dismissOnOutsideClick = "dismissOnOutsideClick"
-        static let enabled = "annotationsEnabled"
     }
 
     private init(defaults: UserDefaults = .standard) {
@@ -123,14 +122,6 @@ final class Settings {
         get { defaults.object(forKey: Key.dismissOnOutsideClick) as? Bool ?? true }
         set {
             defaults.set(newValue, forKey: Key.dismissOnOutsideClick)
-            notifyChange()
-        }
-    }
-
-    var isEnabled: Bool {
-        get { defaults.object(forKey: Key.enabled) as? Bool ?? true }
-        set {
-            defaults.set(newValue, forKey: Key.enabled)
             notifyChange()
         }
     }

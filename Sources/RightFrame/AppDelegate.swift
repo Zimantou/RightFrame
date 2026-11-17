@@ -1,4 +1,5 @@
 import AppKit
+import Carbon
 import RightFrameCore
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, RightDragMonitorDelegate {
@@ -6,11 +7,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, RightD
     private let overlay = OverlayController()
     private let monitor = RightDragMonitor()
     private let welcome = WelcomePanelController()
+    private let hud = HUDController()
 
     private var statusItem: NSStatusItem?
     private var dragStart: CGPoint?
     private var retryTimer: Timer?
     private var isStatusMenuOpen = false
+    private var pauseHotKey: GlobalHotKey?
+    private var isPaused = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -18,6 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, RightD
         overlay.attach(settings: settings)
         monitor.delegate = self
         setupStatusItem()
+        setupHotKey()
 
         NotificationCenter.default.addObserver(
             self,
@@ -81,11 +86,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, RightD
         image?.isTemplate = true
         item.button?.image = image
         item.button?.toolTip = "RightFrame — 按住右键拖动画框"
+        item.button?.alphaValue = isPaused ? 0.4 : 1.0
 
         let menu = NSMenu()
         menu.delegate = self
         item.menu = menu
         statusItem = item
+    }
+
+    private func setupHotKey() {
+        let hotKey = GlobalHotKey { [weak self] in
+            self?.togglePause()
+        }
+        if hotKey.register(keyCode: UInt32(kVK_ANSI_R), modifiers: UInt32(controlKey | optionKey)) {
+            pauseHotKey = hotKey
+        }
+    }
+
+    private func updateStatusItemAppearance() {
+        statusItem?.button?.alphaValue = isPaused ? 0.4 : 1.0
+        statusItem?.button?.toolTip = isPaused
+            ? "RightFrame — 已暂停（⌃⌥R 恢复）"
+            : "RightFrame — 按住右键拖动画框"
     }
 
     func menuWillOpen(_ menu: NSMenu) {
@@ -98,15 +120,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, RightD
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-        let hint = NSMenuItem(title: "按住右键拖动 → 画框（Esc / 点框外关闭）", action: nil, keyEquivalent: "")
+        let hint = NSMenuItem(title: "按住右键拖动 → 画框（⌃⌥R 暂停）", action: nil, keyEquivalent: "")
         hint.isEnabled = false
         menu.addItem(hint)
         menu.addItem(.separator())
 
-        let enabledItem = NSMenuItem(title: "启用画框", action: #selector(toggleEnabled), keyEquivalent: "")
-        enabledItem.target = self
-        enabledItem.state = settings.isEnabled ? .on : .off
-        menu.addItem(enabledItem)
+        let pauseItem = NSMenuItem(title: "暂停画框（⌃⌥R）", action: #selector(togglePause), keyEquivalent: "")
+        pauseItem.target = self
+        pauseItem.state = isPaused ? .on : .off
+        menu.addItem(pauseItem)
 
         menu.addItem(widthMenu())
         menu.addItem(cornerMenu())
@@ -134,7 +156,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, RightD
             okItem.isEnabled = false
             menu.addItem(okItem)
 
-            if settings.isEnabled && !monitor.isRunning {
+            if !isPaused && !monitor.isRunning {
                 let retryItem = NSMenuItem(title: "拦截未启动（点此重试）", action: #selector(retryMonitor), keyEquivalent: "")
                 retryItem.target = self
                 menu.addItem(retryItem)
@@ -235,9 +257,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, RightD
 
     // MARK: - Actions
 
-    @objc private func toggleEnabled() {
-        settings.isEnabled.toggle()
-        refreshMonitorState()
+    @objc private func togglePause() {
+        isPaused.toggle()
+
+        if isPaused {
+            overlay.clear()
+            monitor.stop()
+            hud.show("右键画框已暂停 · ⌃⌥R 恢复")
+        } else {
+            let running = startMonitorIfPossible()
+            hud.show(running ? "右键画框已恢复" : "未授权辅助功能，右键画框未恢复")
+        }
+
+        updateStatusItemAppearance()
     }
 
     @objc private func toggleDim() {
@@ -366,22 +398,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, RightD
 
     @objc private func settingsChanged() {
         overlay.refreshStyle()
-        refreshMonitorState()
     }
 
     // MARK: - Permissions
 
-    private func startMonitorIfPossible() {
-        guard settings.isEnabled, !monitor.isRunning else { return }
-        guard AXIsProcessTrusted() else { return }
-        _ = monitor.start()
+    @discardableResult
+    private func startMonitorIfPossible() -> Bool {
+        guard !isPaused, !monitor.isRunning else { return monitor.isRunning }
+        guard AXIsProcessTrusted() else { return false }
+        return monitor.start()
     }
 
     private func refreshMonitorState() {
-        if settings.isEnabled {
-            startMonitorIfPossible()
-        } else {
+        if isPaused {
             monitor.stop()
+        } else {
+            _ = startMonitorIfPossible()
         }
     }
 

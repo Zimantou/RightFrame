@@ -88,7 +88,7 @@ final class WelcomePanelController: NSObject, NSWindowDelegate {
         title.font = .systemFont(ofSize: 16, weight: .semibold)
 
         let body = NSTextField(
-            wrappingLabelWithString: "按住鼠标右键拖动，即可在屏幕上画框。松开后框会停留几秒；按 Esc 或在框外点一下即可关闭。"
+            wrappingLabelWithString: "按住鼠标右键拖动，即可在屏幕上画框。松开后框会停留几秒；按 Esc 或在框外点一下即可关闭。按 ⌃⌥R 可随时暂停/恢复。"
         )
         body.font = .systemFont(ofSize: 12)
         body.textColor = .labelColor
