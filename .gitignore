@@ -1,0 +1,8 @@
+.build/
+dist/
+.tmp/
+.swiftpm-cache/
+.swiftpm-config/
+.swiftpm-security/
+.DS_Store
+.swiftpm/
