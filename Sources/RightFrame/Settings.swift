@@ -70,6 +70,23 @@ final class Settings {
 
     private init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        Settings.migrateLegacyDefaultsIfNeeded(into: defaults)
+    }
+
+    /// One-time migration from the old bundle identifier, which had to be
+    /// abandoned because macOS 26 kept placing its menu bar item off screen.
+    private static func migrateLegacyDefaultsIfNeeded(into defaults: UserDefaults) {
+        guard defaults.string(forKey: Key.color) == nil else { return }
+        guard let legacy = UserDefaults(suiteName: "local.rightframe.app") else { return }
+        let keys = [
+            Key.color, Key.lineWidth, Key.cornerRadius,
+            Key.duration, Key.dimOutside, Key.dismissOnOutsideClick
+        ]
+        for key in keys {
+            if let value = legacy.object(forKey: key) {
+                defaults.set(value, forKey: key)
+            }
+        }
     }
 
     var color: FrameColorOption {

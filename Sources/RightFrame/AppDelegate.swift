@@ -123,6 +123,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, RightD
         pauseItem.state = isPaused ? .on : .off
         menu.addItem(pauseItem)
 
+        if pauseHotKey == nil {
+            let hotKeyWarning = NSMenuItem(
+                title: "⌃⌥R 注册失败（可能被其他实例占用）",
+                action: nil,
+                keyEquivalent: ""
+            )
+            hotKeyWarning.isEnabled = false
+            menu.addItem(hotKeyWarning)
+        }
+
         menu.addItem(widthMenu())
         menu.addItem(cornerMenu())
         menu.addItem(colorMenu())

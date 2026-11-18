@@ -3,6 +3,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 VERSION="$(tr -d '[:space:]' < "$ROOT/VERSION")"
+BUNDLE_ID="${BUNDLE_ID:-local.zimantou.rightframe}"
 
 # Assemble and sign in a clean temp directory. The workspace lives on a file
 # provider that attaches Finder/provenance metadata, which codesign rejects.
@@ -28,7 +29,7 @@ cat > "$CONTENTS/Info.plist" <<PLIST
     <key>CFBundleExecutable</key>
     <string>RightFrame</string>
     <key>CFBundleIdentifier</key>
-    <string>local.rightframe.app</string>
+    <string>$BUNDLE_ID</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
