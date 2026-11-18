@@ -50,14 +50,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, RightD
             self?.grantAccessibility()
         }
 
-        let isDemoRun = CommandLine.arguments.contains("--demo")
-        if !isDemoRun {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
-                self?.welcome.show(trusted: AXIsProcessTrusted())
-            }
-        }
-
-        if isDemoRun {
+        if CommandLine.arguments.contains("--demo") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
                 self?.showDemo()
             }
